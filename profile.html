@@ -120,11 +120,6 @@
             <p>📞 +975 77299782</p>
             <p>✉️ support.surprize@gmail.com</p>
           </details>
-
-          <details>
-            <summary>↪ Log Out</summary>
-            <p><button class="btn btn-sm" id="out" type="button">Yes, log out</button></p>
-          </details>
         </section>
       </div>
 
@@ -249,12 +244,6 @@
     } catch (err) { UI.flash(err.message, 'error'); }
   };
 
-  // 7. Log out -> POST /api/auth/logout
-  $('out').onclick = async () => {
-    try { await API.logout(); } catch {}
-    try { S.logout(); } catch {}
-    UI.go('index.html');
-  };
 })();
 </script>
 </body>

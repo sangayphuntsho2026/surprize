@@ -24,7 +24,6 @@
 <script src="js/store.js"></script>
 <script src="js/layout.js"></script>
 <script>
-
 if (S.requireLogin()) {
   function draw() {
     const d = S.draft(), os = S.orders();
@@ -41,10 +40,11 @@ if (S.requireLogin()) {
             <div class="row">
               ${!o.payment && o.status !== 'Cancelled' ? `<a class="btn btn-sm" href="${S.whatsappLink(o)}" target="_blank" rel="noopener">Pay now</a>` : ''}
               ${['Pending','Packaging'].includes(o.status) ? `<button class="btn btn-ghost btn-sm" data-cancel="${o.id}">Cancel booking</button>` : ''}
-              ${['Pending','Packaging','Dispatched'].includes(o.status) ? `<button class="btn btn-ghost btn-sm" data-adv="${o.id}" title="Demo only – the admin does this in the real system">▶ Demo: next status</button>` : ''}
             </div></section>`; }).join('');
-    document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { if (confirm('Cancel this order?')) { S.cancel(+b.dataset.cancel); draw(); } });
-    document.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => { S.advance(+b.dataset.adv); draw(); });
+    document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => {
+      if (!confirm('Cancel this order?')) return;
+      try { S.cancel(+b.dataset.cancel); draw(); } catch (e) { UI.flash(e.message, 'error'); }
+    });
   }
   draw();
 }

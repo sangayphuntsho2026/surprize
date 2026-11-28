@@ -394,6 +394,10 @@
       gap:9px;
       justify-content:flex-end;
       margin-top:18px;
+      position:sticky;
+      bottom:-25px;
+      background:#fff;
+      padding:14px 0 4px;
     }
 
     .report-grid {
@@ -551,118 +555,90 @@
   let search = '';
 
   const titles = {
-    dashboard:'Dashboard',
-    products:'Products',
-    orders:'Orders',
-    users:'Customers',
-    reports:'Reports'
+    dashboard: 'Dashboard',
+    products: 'Products',
+    orders: 'Orders',
+    users: 'Customers',
+    reports: 'Reports'
   };
 
-  // Product categories shown in the Add/Edit Product dropdown.
-  const PRODUCT_CATEGORIES = [
-    'Flowers',
-    'Cakes',
-    'Chocolates',
-    'Teddy Bears',
-    'Gift Hampers',
-    'Jewellery',
-    'Personalised Gifts',
-    'Surprise Boxes'
-  ];
+  const ORDER_STATUSES = ['Pending', 'Packaging', 'Dispatched', 'Delivered', 'Cancelled'];
+  const PAYMENT_STATUSES = ['Paid', 'Pay on delivery'];
 
   const statusClass = s =>
-    ['Delivered','Completed'].includes(s) ? 'green' :
+    ['Delivered', 'Completed'].includes(s) ? 'green' :
     s === 'Cancelled' ? 'red' :
-    ['Pending','Packaging','In Progress'].includes(s) ? 'orange' :
-    ['Accepted','Confirmed','Dispatched'].includes(s) ? 'blue' : '';
+    ['Pending', 'Packaging'].includes(s) ? 'orange' :
+    s === 'Dispatched' ? 'blue' : '';
 
   const date = v =>
-    v ? new Date(v).toLocaleDateString('en-GB',{
-      day:'2-digit',
-      month:'short',
-      year:'numeric'
-    }) : '—';
+    v ? new Date(v).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+  // Image paths from the database may contain spaces; uploaded images are data: URLs.
+  const imgSrc = u => (u && u.startsWith('data:') ? u : encodeURI(u || ''));
 
   /* ---------- Notifications ---------- */
 
   function notifications() {
     const list = [];
-
     S.adminOrders().forEach(o => {
       if ((o.status || 'Pending') === 'Pending') {
         list.push({
-          icon:'🛒',
-          text:`New order #${o.id} awaiting acceptance`,
-          sub:`${esc(o.email)} · ${money(o.total || 0)} · ${date(o.created)}`
+          icon: '🛒',
+          text: `New order #${o.id} awaiting acceptance`,
+          sub: `${esc(o.email)} · ${money(o.total || 0)} · ${date(o.created)}`
         });
       }
-
       if (o.payment && o.payment.status === 'Awaiting verification') {
         list.push({
-          icon:'💳',
-          text:`Payment to verify for order #${o.id}`,
-          sub:`${esc(o.email)} · ${money(o.total || 0)}`
+          icon: '💳',
+          text: `Payment to verify for order #${o.id}`,
+          sub: `${esc(o.email)} · ${money(o.total || 0)}`
         });
       }
     });
-
     return list;
   }
 
   function updateBell() {
     const badge = document.getElementById('notifBadge');
     const panel = document.getElementById('notifPanel');
-
     if (!badge || !panel) return;
-
     const n = notifications();
-
-    badge.textContent = n.length
-      ? (n.length > 99 ? '99+' : n.length)
-      : '';
-
+    badge.textContent = n.length ? (n.length > 99 ? '99+' : n.length) : '';
     panel.innerHTML =
       `<div class="notif-head">Notifications</div>` +
       (n.length
-        ? n.slice(0,8).map(i => `
+        ? n.slice(0, 8).map(i => `
           <button class="notif-item" data-notif-go="orders">
             <span class="ni-icon">${i.icon}</span>
-            <span>
-              <strong>${i.text}</strong>
-              <small>${i.sub}</small>
-            </span>
-          </button>
-        `).join('')
-        : `<div class="notif-empty">You're all caught up 🎉</div>`
-      );
+            <span><strong>${i.text}</strong><small>${i.sub}</small></span>
+          </button>`).join('')
+        : `<div class="notif-empty">You're all caught up 🎉</div>`);
   }
 
   document.addEventListener('click', e => {
     const panel = document.getElementById('notifPanel');
     const btn = document.getElementById('notifBtn');
-
     if (!panel || !btn) return;
 
     if (btn.contains(e.target)) {
       panel.hidden = !panel.hidden;
-      btn.setAttribute('aria-expanded',String(!panel.hidden));
+      btn.setAttribute('aria-expanded', String(!panel.hidden));
       return;
     }
-
     const item = e.target.closest('[data-notif-go]');
-
     if (item) {
       page = item.dataset.notifGo;
       search = '';
       panel.hidden = true;
-      btn.setAttribute('aria-expanded','false');
+      btn.setAttribute('aria-expanded', 'false');
       render();
       return;
     }
-
     if (!panel.contains(e.target)) {
       panel.hidden = true;
-      btn.setAttribute('aria-expanded','false');
+      btn.setAttribute('aria-expanded', 'false');
     }
   });
 
@@ -671,61 +647,33 @@
   function loginView() {
     app.innerHTML = `
       <section class="admin-login">
-        <div class="brand-mark">
-          Surprize<span style="color:#262238">.</span>
-        </div>
-
+        <div class="brand-mark">Surprize<span style="color:#262238">.</span></div>
         <p class="muted">ADMINISTRATION PORTAL</p>
         <h1>Welcome back</h1>
         <p>Sign in to manage your Surprize store.</p>
 
         <form id="loginForm">
           <label for="adminEmail">Email address</label>
-          <input
-            id="adminEmail"
-            type="email"
-            autocomplete="username"
-            required
-            placeholder="admin@surprize.bt"
-          >
+          <input id="adminEmail" type="email" autocomplete="username" required placeholder="Admin email">
 
           <label for="adminPassword">Password</label>
-          <input
-            id="adminPassword"
-            type="password"
-            autocomplete="current-password"
-            required
-            placeholder="Enter admin password"
-          >
+          <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Enter admin password">
 
           <div class="error" id="loginError" role="alert"></div>
-
-          <button class="admin-btn full" type="submit">
-            Sign in to dashboard
-          </button>
+          <button class="admin-btn full" type="submit">Sign in to dashboard</button>
         </form>
 
-
-        <p style="margin:20px 0 0">
-          <a href="index.html">← Back to customer website</a>
-        </p>
-      </section>
-    `;
+        <p style="margin:20px 0 0"><a href="index.html">← Back to customer website</a></p>
+      </section>`;
 
     document.getElementById('loginForm').addEventListener('submit', e => {
       e.preventDefault();
-
       const ok = S.adminLogin(
         document.getElementById('adminEmail').value,
         document.getElementById('adminPassword').value
       );
-
-      if (ok) {
-        shell();
-      } else {
-        document.getElementById('loginError').textContent =
-          'Incorrect admin email or password.';
-      }
+      if (ok) shell();
+      else document.getElementById('loginError').textContent = 'Incorrect admin email or password.';
     });
   }
 
@@ -734,15 +682,10 @@
   function shell() {
     app.innerHTML = `
       <div class="admin-shell">
-
         <aside class="admin-side">
-          <div class="brand-mark">
-            Surprize<span style="color:#c5b5ff">.</span>
-          </div>
-
+          <div class="brand-mark">Surprize<span style="color:#c5b5ff">.</span></div>
           <div>
             <div class="side-caption">Workspace</div>
-
             <nav class="side-nav" aria-label="Admin navigation">
               <button data-page="dashboard">▦ &nbsp; Dashboard</button>
               <button data-page="products">◇ &nbsp; Products</button>
@@ -751,141 +694,72 @@
               <button data-page="reports">▥ &nbsp; Reports</button>
             </nav>
           </div>
-
           <div class="side-bottom">
-            <button class="side-nav" id="logoutBtn"
-              style="width:100%;text-align:left">
-              ↪ &nbsp; Sign out
-            </button>
+            <button class="side-nav" id="logoutBtn" style="width:100%;text-align:left">↪ &nbsp; Sign out</button>
           </div>
         </aside>
 
         <main class="admin-main">
           <div class="admin-content">
-
             <header class="admin-top">
               <div>
                 <h1 id="pageTitle">Dashboard</h1>
                 <p>Welcome to your Surprize store administration.</p>
               </div>
-
               <div class="top-actions">
                 <div class="notif-wrap">
-                  <button
-                    class="notif-btn"
-                    id="notifBtn"
-                    aria-label="Notifications"
-                    aria-expanded="false"
-                  >
-                    🔔
-                    <span class="notif-badge" id="notifBadge"></span>
+                  <button class="notif-btn" id="notifBtn" aria-label="Notifications" aria-expanded="false">
+                    🔔<span class="notif-badge" id="notifBadge"></span>
                   </button>
-
                   <div class="notif-panel" id="notifPanel" hidden></div>
                 </div>
-
-                <a class="admin-btn secondary"
-                  href="index.html"
-                  style="text-decoration:none">
-                  View website ↗
-                </a>
+                <a class="admin-btn secondary" href="index.html" style="text-decoration:none">View website ↗</a>
               </div>
             </header>
-
             <section id="view"></section>
           </div>
         </main>
-      </div>
-    `;
+      </div>`;
 
     app.querySelectorAll('[data-page]').forEach(b => {
-      b.addEventListener('click',() => {
-        page = b.dataset.page;
-        search = '';
-        render();
-      });
+      b.addEventListener('click', () => { page = b.dataset.page; search = ''; render(); });
     });
-
-    document.getElementById('logoutBtn').addEventListener('click',() => {
-      S.adminLogout();
-      loginView();
-    });
-
+    document.getElementById('logoutBtn').addEventListener('click', () => { S.adminLogout(); loginView(); });
     render();
   }
 
-  /* ---------- Dashboard statistics ---------- */
+  /* ---------- Dashboard ---------- */
 
   function stats() {
     const x = S.adminStats();
-
     return `
       <div class="stats-grid">
-
-        <article class="stat-card">
-          <span class="stat-icon">♙</span>
-          <span class="stat-label">Total customers</span>
-          <strong>${x.users}</strong>
-        </article>
-
-        <article class="stat-card">
-          <span class="stat-icon">◇</span>
-          <span class="stat-label">Total products</span>
-          <strong>${x.products}</strong>
-        </article>
-
-        <article class="stat-card">
-          <span class="stat-icon">▤</span>
-          <span class="stat-label">Total orders</span>
-          <strong>${x.orders}</strong>
-        </article>
-
-        <article class="stat-card">
-          <span class="stat-icon">Nu.</span>
-          <span class="stat-label">Verified revenue</span>
-          <strong>${money(x.revenue)}</strong>
-        </article>
-
-      </div>
-    `;
+        <article class="stat-card"><span class="stat-icon">♙</span><span class="stat-label">Total customers</span><strong>${x.users}</strong></article>
+        <article class="stat-card"><span class="stat-icon">◇</span><span class="stat-label">Total products</span><strong>${x.products}</strong></article>
+        <article class="stat-card"><span class="stat-icon">▤</span><span class="stat-label">Total orders</span><strong>${x.orders}</strong></article>
+        <article class="stat-card"><span class="stat-icon">Nu.</span><span class="stat-label">Verified revenue</span><strong>${money(x.revenue)}</strong></article>
+      </div>`;
   }
 
   function dashboard() {
-    const orders = S.adminOrders().slice(0,6);
-
+    const orders = S.adminOrders().slice(0, 6);
     return `
       ${stats()}
-
       <div class="panel">
         <div class="panel-head">
           <h2>Recent orders</h2>
-          <button class="admin-btn secondary" data-go="orders">
-            View all orders
-          </button>
+          <button class="admin-btn secondary" data-go="orders">View all orders</button>
         </div>
-
-        ${orders.length
-          ? orderTable(orders,false)
-          : '<div class="empty">No orders yet. Customer orders will appear here.</div>'
-        }
+        ${orders.length ? orderTable(orders, false) : '<div class="empty">No orders yet. Customer orders will appear here.</div>'}
       </div>
-
       <div class="panel">
-        <div class="panel-head">
-          <h2>Quick overview</h2>
-        </div>
-
+        <div class="panel-head"><h2>Quick overview</h2></div>
         <p class="muted">
-          There are <strong>${S.adminStats().pending}</strong>
-          orders waiting for your acceptance. Open the orders page
-          to accept or reject them.
+          There are <strong>${S.adminStats().pending}</strong> orders waiting for your attention.
+          Open the orders page to accept or reject them.
         </p>
-
-        <button class="admin-btn" data-go="orders">
-          Review pending orders
-        </button>
-      </div>
-    `;
+        <button class="admin-btn" data-go="orders">Review pending orders</button>
+      </div>`;
   }
 
   /* ---------- Orders table ---------- */
@@ -896,246 +770,129 @@
         <table>
           <thead>
             <tr>
-              <th>Order</th>
-              <th>Customer</th>
-              <th>Occasion</th>
-              <th>Total</th>
-              <th>Status</th>
+              <th>Order</th><th>Customer</th><th>Occasion</th><th>Total</th><th>Status</th>
               ${full ? '<th>Payment</th><th>Update status</th>' : ''}
             </tr>
           </thead>
-
           <tbody>
             ${rows.map(o => `
               <tr>
-                <td>
-                  <strong>#${o.id}</strong><br>
-                  <span class="muted">${date(o.created)}</span>
-                </td>
-
+                <td><strong>#${o.id}</strong><br><span class="muted">${date(o.created)}</span></td>
                 <td>${esc(o.email)}</td>
                 <td>${esc(o.title || 'Surprise')}</td>
                 <td><strong>${money(o.total || 0)}</strong></td>
-
-                <td>
-                  <span class="pill ${statusClass(o.status)}">
-                    ${esc(o.status || 'Pending')}
-                  </span>
-                </td>
-
+                <td><span class="pill ${statusClass(o.status)}">${esc(o.status || 'Pending')}</span></td>
                 ${full ? `
                   <td>
-                    ${o.payment ? `
-                      <select
-                        aria-label="Update payment status for order ${o.id}"
-                        data-payment-status="${o.id}"
-                        style="padding:8px;border:1px solid #ddd8e9;border-radius:8px"
-                      >
-                        ${[
-                          'Awaiting verification',
-                          'Paid',
-                          'Completed',
-                          'Pay on delivery',
-                          'Failed'
-                        ].map(s => `
-                          <option ${o.payment.status === s ? 'selected' : ''}>
-                            ${s}
-                          </option>
-                        `).join('')}
-                      </select>
-                    ` : '<span class="muted">Not paid yet</span>'}
+                    <select aria-label="Update payment status for order ${o.id}" data-payment-status="${o.id}"
+                      style="padding:8px;border:1px solid #ddd8e9;border-radius:8px">
+                      ${o.payment ? '' : '<option value="" selected disabled>No payment yet</option>'}
+                      ${PAYMENT_STATUSES.map(s => `<option ${o.payment && o.payment.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
                   </td>
-
                   <td>
                     ${(o.status || 'Pending') === 'Pending' ? `
                       <div class="actions">
-                        <button class="small-btn accept"
-                          data-accept="${o.id}">
-                          ✓ Accept
-                        </button>
-
-                        <button class="small-btn red"
-                          data-reject="${o.id}">
-                          ✕ Reject
-                        </button>
+                        <button class="small-btn accept" data-accept="${o.id}">✓ Accept</button>
+                        <button class="small-btn red" data-reject="${o.id}">✕ Reject</button>
                       </div>
                     ` : `
-                      <select
-                        aria-label="Update order ${o.id} status"
-                        data-order-status="${o.id}"
-                        style="padding:8px;border:1px solid #ddd8e9;border-radius:8px"
-                      >
-                        ${[
-                          'Accepted',
-                          'Packaging',
-                          'Dispatched',
-                          'Delivered',
-                          'Cancelled'
-                        ].map(s => `
-                          <option ${o.status === s ? 'selected' : ''}>
-                            ${s}
-                          </option>
-                        `).join('')}
+                      <select aria-label="Update order ${o.id} status" data-order-status="${o.id}"
+                        style="padding:8px;border:1px solid #ddd8e9;border-radius:8px">
+                        ${ORDER_STATUSES.filter(s => s !== 'Pending').map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                       </select>
                     `}
-                  </td>
-                ` : ''}
-              </tr>
-            `).join('')}
+                  </td>` : ''}
+              </tr>`).join('')}
           </tbody>
         </table>
-      </div>
-    `;
+      </div>`;
   }
 
   /* ---------- Products ---------- */
 
   function productsView() {
     const rows = S.adminProducts().filter(p =>
-      `${p.name} ${p.type} ${p.desc}`
-        .toLowerCase()
-        .includes(search.toLowerCase())
+      `${p.name} ${p.type} ${p.desc}`.toLowerCase().includes(search.toLowerCase())
     );
 
     return `
       <div class="panel">
-
         <div class="panel-head">
           <h2>Product catalogue</h2>
-          <button class="admin-btn" id="addProduct">
-            + Add product
-          </button>
+          <button class="admin-btn" id="addProduct">+ Add product</button>
         </div>
-
         <div class="toolbar">
-          <input
-            id="searchBox"
-            placeholder="Search products..."
-            value="${esc(search)}"
-          >
+          <input id="searchBox" placeholder="Search products..." value="${esc(search)}">
         </div>
 
         ${rows.length ? `
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
+              <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Actions</th></tr></thead>
               <tbody>
                 ${rows.map(p => `
                   <tr>
                     <td>
                       <div class="prod-cell">
                         <div class="prod-thumb">
-                          ${p.image
-                            ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">`
-                            : esc(p.emoji || '🎁')}
+                          ${p.image ? `<img src="${esc(imgSrc(p.image))}" alt="${esc(p.name)}">` : esc(p.emoji || '🎁')}
                         </div>
-                        <div>
-                          <strong>${esc(p.name)}</strong><br>
-                          <span class="muted">${esc(p.desc || '')}</span>
-                        </div>
+                        <div><strong>${esc(p.name)}</strong><br><span class="muted">${esc(p.desc || '')}</span></div>
                       </div>
                     </td>
-
                     <td>${esc(p.type)}</td>
                     <td><strong>${money(p.price)}</strong></td>
-
                     <td>
                       <div class="actions">
-                        <button class="small-btn" data-edit="${p.id}">
-                          Edit
-                        </button>
-
-                        <button class="small-btn red" data-delete="${p.id}">
-                          Delete
-                        </button>
+                        <button class="small-btn" data-edit="${p.id}">Edit</button>
+                        <button class="small-btn red" data-delete="${p.id}">Delete</button>
                       </div>
                     </td>
-                  </tr>
-                `).join('')}
+                  </tr>`).join('')}
               </tbody>
             </table>
           </div>
-        ` : `
-          <div class="empty">No products match your search.</div>
-        `}
+        ` : '<div class="empty">No products match your search.</div>'}
       </div>
 
-      <p class="muted">
-        Changes are saved in this browser and will appear on the customer gift catalogue.
-      </p>
-    `;
+      <p class="muted">Changes are saved to the database and appear on the customer catalogue.</p>`;
   }
 
   /* ---------- Customers ---------- */
 
   function usersView() {
     const rows = S.adminUsers().filter(u =>
-      `${u.name} ${u.email} ${u.phone}`
-        .toLowerCase()
-        .includes(search.toLowerCase())
+      `${u.name} ${u.email} ${u.phone}`.toLowerCase().includes(search.toLowerCase())
     );
 
     return `
       <div class="panel">
-
         <div class="panel-head">
           <h2>Registered customers</h2>
           <span class="pill">${rows.length} customers</span>
         </div>
-
         <div class="toolbar">
-          <input
-            id="searchBox"
-            placeholder="Search name, email or phone..."
-            value="${esc(search)}"
-          >
+          <input id="searchBox" placeholder="Search name, email or phone..." value="${esc(search)}">
         </div>
-
         ${rows.length ? `
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Customer</th>
-                  <th>Phone</th>
-                  <th>Joined</th>
-                  <th>Orders</th>
-                </tr>
-              </thead>
-
+              <thead><tr><th>Customer</th><th>Phone</th><th>Joined</th><th>Orders</th></tr></thead>
               <tbody>
                 ${rows.map(u => `
                   <tr>
-                    <td>
-                      <strong>${esc(u.name)}</strong><br>
-                      <span class="muted">${esc(u.email)}</span>
-                    </td>
-
+                    <td><strong>${esc(u.name)}</strong><br><span class="muted">${esc(u.email)}</span></td>
                     <td>${esc(u.phone || '—')}</td>
                     <td>${date(u.joined)}</td>
                     <td><span class="pill">${u.orderCount}</span></td>
-                  </tr>
-                `).join('')}
+                  </tr>`).join('')}
               </tbody>
             </table>
           </div>
-        ` : `
-          <div class="empty">No customers found.</div>
-        `}
+        ` : '<div class="empty">No customers found.</div>'}
       </div>
-
-      <p class="muted">
-        Customer passwords are never displayed in this dashboard.
-      </p>
-    `;
+      <p class="muted">Customer passwords are never displayed in this dashboard.</p>`;
   }
 
   /* ---------- Reports ---------- */
@@ -1143,59 +900,29 @@
   function reportsView() {
     const all = S.adminOrders();
     const delivered = all.filter(o => o.status === 'Delivered');
-    const paid = all.filter(o =>
-      o.payment && /paid|completed/i.test(o.payment.status)
-    );
-
-    const statuses = [
-      'Pending',
-      'Accepted',
-      'Packaging',
-      'Dispatched',
-      'Delivered',
-      'Cancelled'
-    ];
-
-    const max = Math.max(
-      1,
-      ...statuses.map(s => all.filter(o => o.status === s).length)
-    );
+    const paid = all.filter(o => o.payment && /paid|completed/i.test(o.payment.status));
+    const max = Math.max(1, ...ORDER_STATUSES.map(s => all.filter(o => o.status === s).length));
 
     return `
       ${stats()}
-
       <div class="report-grid">
         <div class="panel">
           <h2>Orders by status</h2>
-
-          ${statuses.map(s => {
+          ${ORDER_STATUSES.map(s => {
             const n = all.filter(o => o.status === s).length;
-
             return `
               <div class="bar-row">
                 <span>${s}</span>
-
-                <div class="bar-track">
-                  <div class="bar-fill" style="width:${n / max * 100}%"></div>
-                </div>
-
+                <div class="bar-track"><div class="bar-fill" style="width:${n / max * 100}%"></div></div>
                 <strong>${n}</strong>
-              </div>
-            `;
+              </div>`;
           }).join('')}
         </div>
 
         <div class="panel">
           <h2>Sales summary</h2>
-
-          <p class="muted">
-            Revenue from payments marked as paid or completed.
-          </p>
-
-          <h2 style="font-size:28px;margin:18px 0">
-            ${money(S.adminStats().revenue)}
-          </h2>
-
+          <p class="muted">Revenue from payments marked as paid or completed.</p>
+          <h2 style="font-size:28px;margin:18px 0">${money(S.adminStats().revenue)}</h2>
           <p>All orders: <strong>${all.length}</strong></p>
           <p>Delivered orders: <strong>${delivered.length}</strong></p>
           <p>Verified payments: <strong>${paid.length}</strong></p>
@@ -1204,34 +931,23 @@
 
       <div class="panel">
         <h2>Important note</h2>
-
         <p class="muted">
-          This demo records order and payment statuses in your browser.
-          Revenue is only counted when a payment is marked Paid or Completed
-          by the admin. No real payment provider is connected.
+          Revenue is counted only when an admin marks a payment Paid or Completed.
+          No payment provider is connected.
         </p>
-      </div>
-    `;
+      </div>`;
   }
 
   /* ---------- Render pages ---------- */
 
   function render() {
-    if (!S.adminActive()) {
-      loginView();
-      return;
-    }
+    if (!S.adminActive()) { loginView(); return; }
 
     updateBell();
-
     document.getElementById('pageTitle').textContent = titles[page];
-
-    app.querySelectorAll('[data-page]').forEach(b => {
-      b.classList.toggle('active',b.dataset.page === page);
-    });
+    app.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
 
     const view = document.getElementById('view');
-
     view.innerHTML =
       page === 'dashboard' ? dashboard() :
       page === 'products' ? productsView() :
@@ -1241,94 +957,58 @@
             <h2>All customer orders</h2>
             <span class="pill">${S.adminOrders().length} total</span>
           </div>
-
-          ${S.adminOrders().length
-            ? orderTable(S.adminOrders())
-            : '<div class="empty">No orders have been placed yet.</div>'
-          }
-        </div>
-      ` :
+          ${S.adminOrders().length ? orderTable(S.adminOrders()) : '<div class="empty">No orders have been placed yet.</div>'}
+        </div>` :
       page === 'users' ? usersView() :
       reportsView();
 
     view.querySelectorAll('[data-go]').forEach(b => {
-      b.addEventListener('click',() => {
-        page = b.dataset.go;
-        render();
-      });
+      b.addEventListener('click', () => { page = b.dataset.go; render(); });
     });
 
     const box = view.querySelector('#searchBox');
-
     if (box) {
-      box.addEventListener('input',e => {
+      box.addEventListener('input', e => {
         search = e.target.value;
         const pos = e.target.selectionStart;
-
         render();
-
         const next = document.getElementById('searchBox');
-
-        if (next) {
-          next.focus();
-          next.setSelectionRange(pos,pos);
-        }
+        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
       });
     }
 
     const add = view.querySelector('#addProduct');
-
-    if (add) {
-      add.addEventListener('click',() => productDialog());
-    }
+    if (add) add.addEventListener('click', () => productDialog());
 
     view.querySelectorAll('[data-edit]').forEach(b => {
-      b.addEventListener('click',() => {
-        productDialog(
-          S.adminProducts().find(p => p.id === Number(b.dataset.edit))
-        );
+      b.addEventListener('click', () => {
+        productDialog(S.adminProducts().find(p => p.id === Number(b.dataset.edit)));
       });
     });
 
     view.querySelectorAll('[data-delete]').forEach(b => {
-      b.addEventListener('click',() => {
-        const p = S.adminProducts().find(
-          x => x.id === Number(b.dataset.delete)
-        );
-
-        if (p && confirm(`Delete ${p.name}?`)) {
-          S.deleteProduct(p.id);
-          render();
-        }
+      b.addEventListener('click', () => {
+        const p = S.adminProducts().find(x => x.id === Number(b.dataset.delete));
+        if (p && confirm(`Delete ${p.name}?`)) { S.deleteProduct(p.id); render(); }
       });
     });
+
+    // Order / payment updates: tell the admin if the server refused
+    const apply = (ok, what) => { if (!ok) alert('Could not update ' + what + '.'); render(); };
 
     view.querySelectorAll('[data-order-status]').forEach(sel => {
-      sel.addEventListener('change',() => {
-        S.updateOrderStatus(sel.dataset.orderStatus,sel.value);
-        render();
-      });
+      sel.addEventListener('change', () => apply(S.updateOrderStatus(sel.dataset.orderStatus, sel.value), 'the order'));
     });
-
     view.querySelectorAll('[data-payment-status]').forEach(sel => {
-      sel.addEventListener('change',() => {
-        S.updatePaymentStatus(sel.dataset.paymentStatus,sel.value);
-        render();
-      });
+      sel.addEventListener('change', () => apply(S.updatePaymentStatus(sel.dataset.paymentStatus, sel.value), 'the payment'));
     });
-
     view.querySelectorAll('[data-accept]').forEach(b => {
-      b.addEventListener('click',() => {
-        S.updateOrderStatus(b.dataset.accept,'Accepted');
-        render();
-      });
+      b.addEventListener('click', () => apply(S.updateOrderStatus(b.dataset.accept, 'Packaging'), 'the order'));
     });
-
     view.querySelectorAll('[data-reject]').forEach(b => {
-      b.addEventListener('click',() => {
+      b.addEventListener('click', () => {
         if (confirm('Reject and cancel order #' + b.dataset.reject + '?')) {
-          S.updateOrderStatus(b.dataset.reject,'Cancelled');
-          render();
+          apply(S.updateOrderStatus(b.dataset.reject, 'Cancelled'), 'the order');
         }
       });
     });
@@ -1341,35 +1021,11 @@
     const wrap = document.createElement('div');
 
     wrap.style = `
-      position:fixed;
-      inset:0;
-      background:#17112688;
-      display:grid;
-      place-items:center;
-      padding:16px;
-      z-index:20;
-      overflow:auto;
-    `;
-
-    // Include an existing category if it is not in the standard list.
-    const categories = [...PRODUCT_CATEGORIES];
-
-    if (p.type && !categories.includes(p.type)) {
-      categories.push(p.type);
-    }
+      position:fixed; inset:0; background:#17112688; display:grid;
+      place-items:center; padding:16px; z-index:20; overflow:auto;`;
 
     wrap.innerHTML = `
-      <form
-        id="productForm"
-        style="
-          background:white;
-          padding:25px;
-          border-radius:18px;
-          width:min(560px,100%);
-          max-height:95vh;
-          overflow:auto;
-        "
-      >
+      <form id="productForm" style="background:white;padding:25px;border-radius:18px;width:min(560px,100%);max-height:95vh;overflow:auto;">
 
         <div class="panel-head">
           <h2>${editing ? 'Edit product' : 'Add a product'}</h2>
@@ -1377,59 +1033,26 @@
         </div>
 
         <div class="field-grid">
-
           <div class="field">
             <label for="productName">Product name</label>
-            <input
-              id="productName"
-              name="name"
-              required
-              maxlength="80"
-              value="${esc(p.name || '')}"
-              placeholder="Enter product name"
-            >
+            <input id="productName" name="name" required maxlength="80" value="${esc(p.name || '')}" placeholder="Enter product name">
           </div>
 
           <div class="field">
             <label for="productType">Category</label>
-
-            <select id="productType" name="type" required>
-              <option value="">Select category</option>
-
-              ${categories.map(type => `
-                <option
-                  value="${esc(type)}"
-                  ${p.type === type ? 'selected' : ''}
-                >
-                  ${esc(type)}
-                </option>
-              `).join('')}
-            </select>
+            <input id="productType" name="type" required maxlength="50" list="catList"
+              value="${esc(p.type || '')}" placeholder="Choose or type a category">
+            <datalist id="catList">${S.types().map(t => `<option value="${esc(t)}">`).join('')}</datalist>
           </div>
 
           <div class="field">
             <label for="productPrice">Price (Nu.)</label>
-            <input
-              id="productPrice"
-              name="price"
-              type="number"
-              min="0"
-              step="1"
-              required
-              value="${p.price ?? ''}"
-              placeholder="Enter price"
-            >
+            <input id="productPrice" name="price" type="number" min="0" step="1" required value="${p.price ?? ''}" placeholder="Enter price">
           </div>
 
           <div class="field">
             <label for="productEmoji">Emoji</label>
-            <input
-              id="productEmoji"
-              name="emoji"
-              maxlength="8"
-              value="${esc(p.emoji || '🎁')}"
-              placeholder="🎁"
-            >
+            <input id="productEmoji" name="emoji" maxlength="8" value="${esc(p.emoji || '🎁')}" placeholder="🎁">
           </div>
 
           <div class="field full">
@@ -1447,32 +1070,19 @@
 
           <div class="field full">
             <label for="productDescription">Description</label>
-            <textarea
-              id="productDescription"
-              name="desc"
-              maxlength="220"
-              placeholder="Enter product description"
-            >${esc(p.desc || '')}</textarea>
+            <textarea id="productDescription" name="desc" maxlength="220" placeholder="Enter product description">${esc(p.desc || '')}</textarea>
           </div>
-
-        </div>
-
-        <div class="form-actions">
-          <button type="button" class="admin-btn secondary" id="cancelDialog">
-            Cancel
-          </button>
-
-          <button class="admin-btn" type="submit">
-            ${editing ? 'Save changes' : 'Add product'}
-          </button>
         </div>
 
         <div class="error" id="productError" role="alert"></div>
-      </form>
-    `;
+
+        <div class="form-actions">
+          <button type="button" class="admin-btn secondary" id="cancelDialog">Cancel</button>
+          <button class="admin-btn" type="submit">${editing ? 'Save changes' : 'Add product'}</button>
+        </div>
+      </form>`;
 
     document.body.appendChild(wrap);
-
     const close = () => wrap.remove();
 
     /* ----- Product image ----- */
@@ -1484,7 +1094,7 @@
 
     const showPreview = () => {
       preview.innerHTML = image
-        ? `<img src="${esc(image)}" alt="Product image preview">`
+        ? `<img src="${esc(imgSrc(image))}" alt="Product image preview">`
         : esc(wrap.querySelector('#productEmoji').value || '🎁');
       removeBtn.hidden = !image;
     };
@@ -1502,7 +1112,7 @@
         return;
       }
       try {
-        image = await resizeImage(file, 600, 0.8);
+        image = await resizeImage(file, 500, 0.7);
         errorBox.textContent = '';
         showPreview();
       } catch (err) {
@@ -1512,38 +1122,27 @@
 
     wrap.querySelector('#closeDialog').onclick = close;
     wrap.querySelector('#cancelDialog').onclick = close;
+    wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
 
-    wrap.addEventListener('click',e => {
-      if (e.target === wrap) close();
-    });
-
-    wrap.querySelector('#productForm').addEventListener('submit',e => {
+    wrap.querySelector('#productForm').addEventListener('submit', e => {
       e.preventDefault();
-
       const f = new FormData(e.target);
-
       const err = S.saveProduct({
-        id:p.id,
-        name:f.get('name'),
-        type:f.get('type'),
-        price:f.get('price'),
-        emoji:f.get('emoji'),
-        desc:f.get('desc'),
+        id: p.id,
+        name: f.get('name'),
+        type: f.get('type'),
+        price: f.get('price'),
+        emoji: f.get('emoji'),
+        desc: f.get('desc'),
         image
       });
-
-      if (err) {
-        wrap.querySelector('#productError').textContent = err;
-        return;
-      }
-
+      if (err) { errorBox.textContent = err; errorBox.scrollIntoView({ block: 'nearest' }); return; }
       close();
       render();
     });
   }
 
-  /* ---------- Image helper ----------
-     Shrinks the picture so it fits in browser storage (localStorage ≈ 5 MB). */
+  /* ---------- Image helper: shrinks the picture before it is sent to the server ---------- */
 
   function resizeImage(file, maxSize, quality) {
     return new Promise((resolve, reject) => {
@@ -1569,10 +1168,8 @@
     });
   }
 
-  /* ---------- Start application ---------- */
-
+  /* ---------- Start ---------- */
   S.adminActive() ? shell() : loginView();
-
 })();
 </script>
 </body>

@@ -83,24 +83,26 @@
 <script src="js/store.js"></script>
 <script src="js/layout.js"></script>
 <script>
-
 document.getElementById('heroBtns').innerHTML = S.user()
   ? '<a class="btn btn-lg" href="plan.html?new=1">Plan a surprize</a>'
   : '<a class="btn btn-lg" href="login.html">Log in</a> <a class="btn btn-ghost btn-lg" href="register.html">Sign up</a>';
-const occ = [
-  ['Birthday',    '🎂', 'image/Chocolate Oreo Cake.jpg',   'linear-gradient(135deg,#9ad0ec,#e8f4fb)'],
-  ['Anniversary', '🌹', 'image/Red Rose Bouquet.jpg',      'linear-gradient(135deg,#d96a7c,#f6c9d0)'],
-  ['Graduation',  '🎓', 'image/Graduation Teddy.jpg',      'linear-gradient(135deg,#444,#bbb)'],
-  ['Proposal',    '💍', 'image/Proposal Setup.jpg',        'linear-gradient(135deg,#f3a46a,#fbe0c8)'],
-  ['Other Event', '🎆', 'image/Balloon Decoration Set.jpg','linear-gradient(135deg,#2b1b52,#8a3ab9)']
-];
-document.getElementById('occ').innerHTML = occ.map(([n, emoji, img, bg]) =>
-  `<a class="occ-card" href="plan.html?new=1&type=${encodeURIComponent(n)}">
-     <div class="occ-img" style="background:${bg}">
-       <img src="${encodeURI(img)}" alt="${n}" onerror="this.remove(); this.parentNode.textContent='${emoji}'">
-     </div>
-     <div class="occ-name">${n}</div>
-   </a>`).join('');
+
+// Occasion names come from the server (.env OCCASIONS). This table is only the look of each card.
+const LOOK = {
+  'Birthday':    ['🎂', 'image/Chocolate Oreo Cake.jpg',    'linear-gradient(135deg,#9ad0ec,#e8f4fb)'],
+  'Anniversary': ['🌹', 'image/Red Rose Bouquet.jpg',       'linear-gradient(135deg,#d96a7c,#f6c9d0)'],
+  'Graduation':  ['🎓', 'image/Graduation Teddy.jpg',       'linear-gradient(135deg,#444,#bbb)'],
+  'Proposal':    ['💍', 'image/Proposal Setup.jpg',         'linear-gradient(135deg,#f3a46a,#fbe0c8)'],
+  'Other Event': ['🎁', 'image/Balloon Decoration Set.jpg', 'linear-gradient(135deg,#2b1b52,#8a3ab9)']
+};
+const FALLBACK = ['🎆', '', 'linear-gradient(135deg,#c9b6f2,#f5e9ff)'];
+
+document.getElementById('occ').innerHTML = S.OCCASIONS.map(n => {
+  const [emoji, img, bg] = LOOK[n] || FALLBACK;
+  return `<a class="occ-card" href="plan.html?new=1&type=${encodeURIComponent(n)}">
+    <div class="occ-img" style="background:${bg}">${emoji}${img ? `<img src="${encodeURI(img)}" alt="${S.esc(n)}" onerror="this.remove()">` : ''}</div>
+    <div class="occ-name">${S.esc(n)}</div></a>`;
+}).join('');
 </script>
 </body>
 </html>

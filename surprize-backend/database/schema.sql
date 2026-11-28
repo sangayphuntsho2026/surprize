@@ -138,3 +138,13 @@ SELECT * FROM (
   UNION ALL SELECT 'Greeting Card','Cards','A thoughtful handwritten message',100,'💌'
 ) AS seed
 WHERE NOT EXISTS (SELECT 1 FROM gifts LIMIT 1);
+
+ALTER TABLE orders
+  ADD COLUMN for_who VARCHAR(100) NULL AFTER occasion,
+  ADD COLUMN budget DECIMAL(10,2) NULL AFTER for_who,
+  ADD COLUMN card_message VARCHAR(250) NULL AFTER budget;
+
+ALTER TABLE gifts MODIFY image_url MEDIUMTEXT NULL;
+
+-- Point each gift at its photo in the image/ folder (assumes the file name matches the gift name)
+UPDATE gifts SET image_url = CONCAT('image/', name, '.jpg') WHERE image_url IS NULL;

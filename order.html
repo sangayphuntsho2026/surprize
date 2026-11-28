@@ -28,10 +28,9 @@
       <label>Delivery Address<textarea name="raddress" rows="2" required></textarea></label>
       <label>Special Instructions (Optional)<textarea name="instructions" rows="3" maxlength="200"></textarea></label>
     </div></section>
-    <section class="card pad0"><h3 class="card-title">Delivery Method</h3>
+    <section class="card pad0"><h3 class="card-title">Delivery </h3>
       <div class="pad choice-row">
-        <label class="choice"><input type="radio" name="method" value="home" checked><span><b>Home Delivery</b><small>Get your order at your doorstep</small></span></label>
-        <label class="choice"><input type="radio" name="method" value="future"><span><b>Future Delivery</b><small>Place your order beforehand</small></span></label>
+        <label class="choice"><input type="radio" name="method" value="home" checked><span><b>Delivery</b><small>Get your order at your doorstep</small></span></label>
       </div>
       <p class="pad muted" id="when"></p>
     </section>
@@ -39,35 +38,16 @@
   <div class="order-right">
     <section class="card" id="summary"></section>
 
-    <section class="card"><h3>Need Help?</h3><p>📞 +975 77299782<br>✉️ admin.surprize@gmail.com</p></section>
+    <section class="card"><h3>Need Help?</h3><p>📞 +975 77299782 <span data-cfg="contactPhone"></span><br>✉️ admin@surprize.bt <span data-cfg="contactEmail"></span></p></section>
   </div>
   <div class="order-actions"><a class="btn btn-ghost" href="items.html">← Back</a><button class="btn btn-lg" type="submit">Confirm →</button></div>
 </form>
     </main>
   </div>
 </div>
-<!-- Gift photos: set each image path here (data-id = gift id in store.js). Gifts without a photo show their emoji. To use a real photo, replace the placeholder .svg path with your .jpg path. -->
-<div id="gift-images" hidden>
-  <img data-id="1" src="image/Tulip Glass Lamp.jpg" alt="Tulip Glass Lamp">
-  <img data-id="2" src="image/Cute Bear Night Lamp.jpg" alt="Cute Bear Night Lamp">
-  <img data-id="3" src="image/Bubble Candle.jpg" alt="Bubble Candle">
-  <img data-id="4" src="image/Heart Photo Frame.jpg" alt="Heart Photo Frame">
-  <img data-id="5" src="image/Chocolate Oreo Cake.svg" alt="Chocolate Oreo Cake">
-  <img data-id="6" src="image/Pastel Design Cake.svg" alt="Pastel Design Cake">
-  <img data-id="7" src="image/Crochet Flower Bouquet.svg" alt="Crochet Flower Bouquet">
-  <img data-id="8" src="image/Red Rose Bouquet.svg" alt="Red Rose Bouquet">
-  <img data-id="9" src="image/Cute Teddy Pair.svg" alt="Cute Teddy Pair">
-  <img data-id="10" src="image/Graduation Teddy.svg" alt="Graduation Teddy">
-  <img data-id="11" src="image/Balloon Decoration Set.svg" alt="Balloon Decoration Set">
-  <img data-id="12" src="image/Proposal Setup.svg" alt="Proposal Setup">
-  <img data-id="13" src="image/Chocolate Gift Box.svg" alt="Chocolate Gift Box">
-  <img data-id="14" src="image/Personalised Mug.svg" alt="Personalised Mug">
-  <img data-id="15" src="image/Greeting Card.svg" alt="Greeting Card">
-</div>
 <script src="js/store.js"></script>
 <script src="js/layout.js"></script>
 <script>
-
 if (S.requireLogin()) {
   const d = S.draft();
   if (!d) { UI.flashNext('Plan a surprise first.'); UI.go('plan.html?new=1'); }
@@ -87,8 +67,10 @@ if (S.requireLogin()) {
     f.onsubmit = e => {
       e.preventDefault();
       if (!/^[+0-9 ()-]{7,20}$/.test(f.rphone.value)) return UI.flash('Please enter a valid phone number.', 'error');
-      const o = S.placeOrder({rname:f.rname.value.trim(), rphone:f.rphone.value, raddress:f.raddress.value.trim(), instructions:f.instructions.value, method:f.method.value});
-     UI.go('success.html?id=' + o.id);
+      try {
+        const o = S.placeOrder({ rname: f.rname.value.trim(), rphone: f.rphone.value, raddress: f.raddress.value.trim(), instructions: f.instructions.value, method: f.method.value });
+        UI.go('success.html?id=' + o.id);
+      } catch (err) { UI.flash(err.message, 'error'); }
     };
   }
 }
