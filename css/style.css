@@ -2457,3 +2457,112 @@ details[open] { border-color: #bfece6; }
 
 .hero-photos img { box-shadow: 0 12px 28px rgba(13,127,122,.28); }
 * { scrollbar-color: #8fd8cf transparent; }
+
+/* =====================================================================
+   SEARCH BAR FIX – single outline, no overlap (keep this block LAST)
+   ===================================================================== */
+
+.topbar .search {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.topbar .search input,
+.topbar .search input:focus,
+.topbar .search input:focus-visible {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  min-height: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.topbar .search button {
+  align-self: stretch;
+  background: transparent;
+}
+
+/* the whole bar shows the focus ring instead of the input */
+.topbar .search:focus-within {
+  border-color: #14b8a6;
+  box-shadow: 0 0 0 4px #d5f3ef;
+}
+/* =====================================================================
+   PROFILE DROPDOWN (avatar -> My Profile / Log Out)
+   ===================================================================== */
+
+.user-menu { position: relative; }
+
+button.avatar {
+  padding: 0;
+  font: inherit;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.user-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  min-width: 190px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  padding: 8px;
+  z-index: 80;
+  animation: sz-pop .18s ease-out;
+}
+
+.user-dropdown[hidden] { display: none !important; }
+
+.user-dropdown .ud-name {
+  padding: 8px 12px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  font-size: .92rem;
+  color: var(--plum);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-dropdown a,
+.user-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: .92rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.user-dropdown a:hover,
+.user-dropdown button:hover { background: var(--pink-xl); }
+
+.user-dropdown .ud-logout { color: var(--bad); }
+.user-dropdown .ud-logout:hover { background: #fdecef; }
+/* single focus ring on form fields (teal border + soft glow) */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none !important;
+}

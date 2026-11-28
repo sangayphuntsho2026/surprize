@@ -30,30 +30,11 @@
     </main>
   </div>
 </div>
-<!-- Gift photos: set each image path here (data-id = gift id in store.js). Gifts without a photo show their emoji. To use a real photo, replace the placeholder .svg path with your .jpg path. -->
-<div id="gift-images" hidden>
-  <img data-id="1" src="image/Tulip Glass Lamp.jpg" alt="Tulip Glass Lamp">
-  <img data-id="2" src="image/Cute Bear Night Lamp.jpg" alt="Cute Bear Night Lamp">
-  <img data-id="3" src="image/Bubble Candle.jpg" alt="Bubble Candle">
-  <img data-id="4" src="image/Heart Photo Frame.jpg" alt="Heart Photo Frame">
-  <img data-id="5" src="image/Chocolate Oreo Cake.jpg" alt="Chocolate Oreo Cake">
-  <img data-id="6" src="image/Pastel Design Cake.jpg" alt="Pastel Design Cake">
-  <img data-id="7" src="image/Crochet Flower Bouquet.jpg" alt="Crochet Flower Bouquet">
-  <img data-id="8" src="image/Red Rose Bouquet.jpg" alt="Red Rose Bouquet">
-  <img data-id="9" src="image/Cute Teddy Pair.jpg" alt="Cute Teddy Pair">
-  <img data-id="10" src="image/Graduation Teddy.jpg" alt="Graduation Teddy">
-  <img data-id="11" src="image/Balloon Decoration Set.jpg" alt="Balloon Decoration Set">
-  <img data-id="12" src="image/Proposal Setup.jpg" alt="Proposal Setup">
-  <img data-id="13" src="image/Chocolate Gift Box.jpg" alt="Chocolate Gift Box">
-  <img data-id="14" src="image/Personalised Mug.jpg" alt="Personalised Mug">
-  <img data-id="15" src="image/Greeting Card.jpg" alt="Greeting Card">
-</div>
 <script src="js/store.js"></script>
 <script src="js/layout.js"></script>
 <script>
-
 const q = (S.qs('q') || '').toLowerCase(), typeSel = document.getElementById('type'), fit = document.getElementById('fit');
-[...new Set(S.GIFTS.map(g => g.type))].sort().forEach(t => typeSel.add(new Option(t, t)));
+S.types().forEach(t => typeSel.add(new Option(t, t)));
 typeSel.value = S.qs('type') || '';
 
 function draw() {
